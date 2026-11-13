@@ -2,6 +2,7 @@ package solitare;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -13,15 +14,17 @@ public class SolitareGameTest {
     private SolitareGame game;
 
     // START WITH A NEW GAME BEFORE EACH TEST.
+    // SOLITAREGAME IS ABSTRACT NOW, SO A MANUAL GAME IS USED
+    // TO TEST THE RULES THAT BOTH GAME MODES SHARE.
     @BeforeEach
     void setUp() {
-        game = new SolitareGame();
+        game = new ManualGame();
     }
 
     // CHECK THE STARTING SIZE, TYPE, MARBLES, AND EMPTY CENTER.
     @Test
     void defaultBoardStartsCorrectly() {
-        assertEquals("English", game.getBoardType());
+        assertEquals(BoardType.ENGLISH, game.getBoardType());
         assertEquals(7, game.getBoardSize());
         assertEquals(32, game.countPegs());
 
@@ -38,7 +41,9 @@ public class SolitareGameTest {
     // CHECK ALL NINE BOARD TYPE AND SIZE COMBINATIONS.
     @Test
     void allBoardTypesAndSizesStartCorrectly() {
-        String[] types = {"English", "Hexagon", "Diamond"};
+        BoardType[] types = {
+            BoardType.ENGLISH, BoardType.HEXAGON, BoardType.DIAMOND
+        };
         int[] sizes = {7, 9, 11};
 
         // ROWS MATCH THE SIZES AND COLUMNS MATCH THE TYPES.
@@ -55,7 +60,7 @@ public class SolitareGameTest {
                     typeIndex++) {
 
                 int size = sizes[sizeIndex];
-                String type = types[typeIndex];
+                BoardType type = types[typeIndex];
 
                 game.startNewGame(size, type);
 
@@ -184,7 +189,7 @@ public class SolitareGameTest {
     // RESET SHOULD RESTORE THE SAME BOARD SIZE AND TYPE.
     @Test
     void resetRestoresSelectedBoard() {
-        game.startNewGame(9, "Diamond");
+        game.startNewGame(9, BoardType.DIAMOND);
 
         int[][] originalBoard = copyBoard();
 
@@ -195,7 +200,7 @@ public class SolitareGameTest {
         game.startNewGame();
 
         assertEquals(9, game.getBoardSize());
-        assertEquals("Diamond", game.getBoardType());
+        assertEquals(BoardType.DIAMOND, game.getBoardType());
         assertEquals(40, game.countPegs());
 
         assertBoardMatches(originalBoard);
@@ -278,6 +283,62 @@ public class SolitareGameTest {
         }
 
         assertTrue(game.isGameOver());
+    }
+
+    // A SIZE THAT IS NOT ONE OF THE OPTIONS, OR A MISSING TYPE, IS REJECTED.
+    @Test
+    void invalidSizeOrTypeIsRejected() {
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> game.startNewGame(8, BoardType.ENGLISH)
+        );
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> game.startNewGame(7, null)
+        );
+
+        // THE OLD BOARD IS STILL THERE.
+        assertEquals(7, game.getBoardSize());
+        assertEquals(BoardType.ENGLISH, game.getBoardType());
+        assertEquals(32, game.countPegs());
+    }
+
+    // ONLY VALID MOVES SHOULD BE COUNTED.
+    @Test
+    void moveCountOnlyCountsValidMoves() {
+        assertEquals(0, game.getMoveCount());
+
+        assertFalse(game.makeMove(2, 3, 3, 3));
+        assertEquals(0, game.getMoveCount());
+
+        assertTrue(game.makeMove(1, 3, 3, 3));
+        assertEquals(1, game.getMoveCount());
+
+        // A NEW GAME STARTS THE COUNT AGAIN.
+        game.startNewGame();
+        assertEquals(0, game.getMoveCount());
+    }
+
+    // THE LIST OF VALID MOVES SHOULD MATCH ISVALIDMOVE.
+    @Test
+    void validMovesListMatchesTheRules() {
+
+        // ON A NEW ENGLISH BOARD, FOUR MARBLES CAN JUMP INTO THE CENTER.
+        assertEquals(4, game.getValidMoves().size());
+
+        for (Move move : game.getValidMoves()) {
+            assertTrue(
+                game.isValidMove(
+                    move.getFromRow(), move.getFromCol(),
+                    move.getToRow(), move.getToCol()
+                )
+            );
+
+            // EVERY OPENING MOVE LANDS IN THE CENTER.
+            assertEquals(3, move.getToRow());
+            assertEquals(3, move.getToCol());
+        }
     }
 
     // SAVE A COPY OF THE BOARD SO WE CAN COMPARE IT LATER.
