@@ -209,6 +209,8 @@ public abstract class SolitareGame {
 
         moveCount++;
 
+     // SAVE THE BOARD AFTER A SUCCESSFUL MOVE.
+        recordBoard();
         return true;
     }
 
@@ -300,5 +302,36 @@ public abstract class SolitareGame {
     // THIS GAME DOES NOT MOVE BY ITSELF OR IS ALREADY OVER.
     public Move makeAutomatedMove() {
         return null;
+    }
+    
+    
+    
+ // MANUAL AND AUTOMATED GAMES USE THE SAME RECORDING CODE.
+    private final GameRecording recording = new GameRecording();
+
+    public void startRecording(java.nio.file.Path file) throws java.io.IOException {
+        recording.start(file, this);
+    }
+
+    // SAVE THE BOARD AFTER A MOVE OR A RANDOMIZE.
+    protected void recordBoard() {
+        try {
+            recording.saveBoard(this);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException("Could not save the game.", e);
+        }
+    }
+
+    public void stopRecording() throws java.io.IOException {
+        recording.close();
+    }
+
+    // SHOW A SAVED BOARD DURING REPLAY.
+    public void showReplayBoard(int[][] savedBoard) {
+        for (int row = 0; row < getBoardSize(); row++) {
+            for (int col = 0; col < getBoardSize(); col++) {
+                setCell(row, col, savedBoard[row][col]);
+            }
+        }
     }
 }

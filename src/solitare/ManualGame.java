@@ -106,6 +106,10 @@ public class ManualGame extends SolitareGame {
         }
 
         randomizeCount++;
+
+        // SAVE THE SHUFFLED BOARD SO REPLAY SHOWS THE SAME LAYOUT.
+        recordBoard();
+
         return true;
     }
 
